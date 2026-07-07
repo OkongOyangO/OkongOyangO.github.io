@@ -5,7 +5,7 @@ type: "Talk"
 permalink: /talks/2026-03-aps-nonreciprocal-thermal
 venue: "APS Global Physics Summit 2026"
 date: 2026-03-17
-location: "Anaheim, CA"
+location: "Denver, CO"
 link: "https://meetings-archive.aps.org/smt/2026/mar-g27/7/"
 excerpt: "Contributed oral talk in the session 'Optical, Acoustic/Elastic, Thermal, and Nanophononic Metamaterials II'."
 ---
