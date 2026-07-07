@@ -5,8 +5,8 @@ var addressPoints = [
     -117.911732
   ],
   [
-    "Nonreciprocal thermal photonics in magnetic topological materials from a first-principles toolbox<br />APS Global Physics Summit 2026; Anaheim, CA",
-    33.8347516,
-    -117.911732
+    "Nonreciprocal thermal photonics in magnetic topological materials from a first-principles toolbox<br />APS Global Physics Summit 2026; Denver, CO",
+    39.7392364,
+    -104.984862
   ]
 ];
