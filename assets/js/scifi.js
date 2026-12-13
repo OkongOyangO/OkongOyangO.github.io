@@ -1,7 +1,18 @@
-/* Sci-fi layer for the whole site: Berry-curvature particle field with the cursor as a
-   Weyl point, page titles typed out with a blinking cursor (the name on the homepage),
-   cross-page transitions, and a `~` terminal.
-   Markup comes from _includes/scifi.html; styles from assets/css/scifi.css. */
+/* Sci-fi layer: Berry-curvature particle field with the cursor as a Weyl point, page
+   titles typed out with a blinking cursor (the name on the main homepage), cross-page
+   transitions, and a `~` terminal.
+   SHARED FILE: identical copies live in
+     OkongOyangO.github.io/assets/js/scifi.js        (main site, the source of truth)
+     OkongOyangO.Notes/static/scifi/scifi.js
+     OkongOyangO.JournalClub/static/scifi/scifi.js
+   Edit the main-site copy, then copy it over. Each site configures it through a
+   <script type="application/json" id="scifi-data"> block:
+     home, name, bio, employer, scholar, github  — terminal + homepage title
+     links: [{title, url}]                        — terminal destinations
+     homeUrl, homeTitle, prompt                   — terminal details
+     selectors: {title, block}                    — page title to type; areas that are not "empty space"
+     loveit: true                                 — force the LoveIt theme's dark mode while the layer is on
+   The markup is injected if the page does not already contain it. */
 (function () {
   const $ = s => document.querySelector(s);
   const root = document.documentElement;
@@ -10,6 +21,23 @@
   let cfg = {};
   try { cfg = JSON.parse($('#scifi-data').textContent); } catch (e) {}
   let scifi = root.classList.contains('scifi');
+  const SEL = Object.assign({ title: '.page__title', block: '.page__inner-wrap,.masthead,.sidebar,.page__footer' }, cfg.selectors || {});
+
+  if (!$('#scifi-field')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML =
+      '<canvas id="scifi-field" aria-hidden="true"></canvas>' +
+      '<div id="scifi-hud" aria-hidden="true"></div>' +
+      '<div id="scifi-legend">χ = <b id="scifi-chi">+1</b><span class="hint"> · cursor is a Weyl point · click empty space or <kbd>C</kbd> to flip</span> · <kbd>~</kbd> terminal</div>' +
+      '<div id="scifi-ctl"><button type="button" class="scifi-btn" id="scifi-open-term" aria-label="Open terminal" title="Terminal (~)">&gt;_</button>' +
+      '<button type="button" class="scifi-btn" id="scifi-mode" aria-pressed="true" title="Toggle the sci-fi layer"><span class="dot"></span>Sci-Fi</button></div>' +
+      '<section id="scifi-term" role="dialog" aria-label="Terminal" aria-hidden="true"><header><span class="scifi-prompt"></span>' +
+      '<button type="button" class="scifi-btn" id="scifi-close-term">esc</button></header><div id="scifi-tout" aria-live="polite"></div>' +
+      '<form id="scifi-tform" autocomplete="off"><label for="scifi-tin">❯</label><input id="scifi-tin" spellcheck="false" aria-label="Command"></form></section>';
+    wrap.querySelector('.scifi-prompt').textContent = cfg.prompt || 'yiyang@cond-mat:~';
+    document.body.prepend(wrap.firstChild);
+    while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+  }
 
   /* ---------- Berry-curvature particle field ---------- */
   const cv = $('#scifi-field'), ctx = cv.getContext('2d');
@@ -99,7 +127,7 @@
 
   /* ---------- cursor read-out ---------- */
   const hud = $('#scifi-hud');
-  const BLOCK = '.page__inner-wrap,.masthead,.sidebar,#scifi-term,#scifi-ctl,#scifi-legend,.page__footer';
+  const BLOCK = SEL.block + ',#scifi-term,#scifi-ctl,#scifi-legend';
   const fmt = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
   addEventListener('pointermove', e => {
     if (!scifi) return;
@@ -121,30 +149,34 @@
 
   /* ---------- title typed out, then a blinking cursor ---------- */
   const NAME = cfg.name || 'Yiyang Jiang';
-  const h1 = $('.page__title');
+  const h1 = $(SEL.title);
   const original = h1 ? h1.innerHTML : '';
+  const originalClass = h1 ? h1.className : '';
   /* the homepage shows the name; every other page types its own title */
   const TITLE = cfg.home ? NAME : (h1 ? h1.textContent.trim().replace(/\s+/g, ' ') : '');
-  const GAP = Math.min(110, 1100 / Math.max(TITLE.length, 1));
+  const CH = Array.from(TITLE); /* code points, so emoji never split mid-typing */
+  const GAP = Math.min(110, 1100 / Math.max(CH.length, 1));
   let typed = null, booted = false, bootTimer = 0;
   function glitch() { if (!h1 || !scifi || RM || !booted) return; h1.classList.remove('glitch'); void h1.offsetWidth; h1.classList.add('glitch'); }
   function mountName() {
     if (!h1 || typed) return;
     h1.setAttribute('data-text', TITLE); h1.setAttribute('aria-label', TITLE);
+    /* drop theme entrance animations (e.g. LoveIt's animate__*) so they don't fight the typing */
+    h1.className = originalClass.split(/\s+/).filter(c => c && !/^animate__/.test(c)).concat('scifi-title').join(' ');
     h1.innerHTML = '<span class="scifi-typed" aria-hidden="true"></span><span class="scifi-cur" aria-hidden="true">_</span>';
     typed = h1.firstChild;
   }
   function unmountName() {
     if (!h1 || !typed) return;
     clearTimeout(bootTimer); typed = null; booted = false;
-    h1.innerHTML = original; h1.removeAttribute('aria-label'); h1.removeAttribute('data-text'); h1.classList.remove('glitch');
+    h1.innerHTML = original; h1.removeAttribute('aria-label'); h1.removeAttribute('data-text'); h1.className = originalClass;
   }
   function reveal() { clearTimeout(bootTimer); if (typed) typed.textContent = TITLE; booted = true; }
   function typeName(i = 0) {
     if (booted || !typed) return;
-    typed.textContent = TITLE.slice(0, i);
-    if (i >= TITLE.length) { booted = true; bootTimer = setTimeout(glitch, 450); return; }
-    bootTimer = setTimeout(() => typeName(i + 1), i === 0 ? 380 : GAP * (.6 + Math.random() * .8) + (TITLE[i] === ' ' ? GAP : 0));
+    typed.textContent = CH.slice(0, i).join('');
+    if (i >= CH.length) { booted = true; bootTimer = setTimeout(glitch, 450); return; }
+    bootTimer = setTimeout(() => typeName(i + 1), i === 0 ? 380 : GAP * (.6 + Math.random() * .8) + (CH[i] === ' ' ? GAP : 0));
   }
   if (h1) {
     h1.addEventListener('mouseenter', glitch);
@@ -156,8 +188,8 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LINKS = {};
   (cfg.links || []).forEach(l => { LINKS[l.title.toLowerCase().replace(/[^a-z0-9]/g, '')] = [l.url, l.title]; });
-  const ALIAS = { pubs: 'publications', notes: 'physicsnotes', jc: 'journalclub', home: 'home' };
-  LINKS.home = ['/', 'Home'];
+  const ALIAS = { pubs: 'publications', notes: 'physicsnotes', jc: 'journalclub', main: 'mainsite', home: 'home' };
+  LINKS.home = [cfg.homeUrl || '/', cfg.homeTitle || 'Home'];
   if (cfg.scholar) LINKS.scholar = [cfg.scholar, 'Google Scholar'];
   if (cfg.github) LINKS.github = ['https://github.com/' + cfg.github, 'GitHub'];
   const say = (html, cls = 'd') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight; };
@@ -254,6 +286,21 @@
   }
   addEventListener('pageshow', e => { root.classList.remove('scifi-leave'); if (e.persisted) scan(); });
 
+  /* ---------- theme sync (LoveIt keeps light/dark on <body theme>) ---------- */
+  function syncTheme() {
+    if (!cfg.loveit) return;
+    const b = document.body;
+    if (scifi) {
+      b.setAttribute('theme', 'dark');
+      if (!b.__scifiTheme) {
+        b.__scifiTheme = true;
+        new MutationObserver(() => {
+          if (root.classList.contains('scifi') && b.getAttribute('theme') !== 'dark') b.setAttribute('theme', 'dark');
+        }).observe(b, { attributes: true, attributeFilter: ['theme'] });
+      }
+    } else if (typeof window.applyTheme === 'function') window.applyTheme();
+  }
+
   /* ---------- mode switch ---------- */
   const modeBtn = $('#scifi-mode');
   function setMode(on, save = true) {
@@ -261,7 +308,7 @@
     root.classList.toggle('scifi', on);
     modeBtn.setAttribute('aria-pressed', String(on));
     if (save) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} }
-    setVT(on);
+    setVT(on); syncTheme();
     if (on) {
       resize(); mountName();
       if (RM) { still(); reveal(); } else { start(); typeName(); }
