@@ -1,0 +1,16 @@
+{% include base_path %}
+<!-- Sci-fi layer: only on pages with `scifi: true` in front matter. See assets/js/scifi.js -->
+<canvas id="scifi-field" aria-hidden="true"></canvas>
+<div id="scifi-hud" aria-hidden="true"></div>
+<div id="scifi-legend">χ = <b id="scifi-chi">+1</b><span class="hint"> · cursor is a Weyl point · click empty space or <kbd>C</kbd> to flip</span> · <kbd>~</kbd> terminal</div>
+<div id="scifi-ctl">
+  <button type="button" class="scifi-btn" id="scifi-open-term" aria-label="Open terminal" title="Terminal (~)">&gt;_</button>
+  <button type="button" class="scifi-btn" id="scifi-mode" aria-pressed="true" title="Toggle the sci-fi layer"><span class="dot"></span>Sci-Fi</button>
+</div>
+<section id="scifi-term" role="dialog" aria-label="Terminal" aria-hidden="true">
+  <header><span>yiyang@cond-mat:~</span><button type="button" class="scifi-btn" id="scifi-close-term">esc</button></header>
+  <div id="scifi-tout" aria-live="polite"></div>
+  <form id="scifi-tform" autocomplete="off"><label for="scifi-tin">❯</label><input id="scifi-tin" spellcheck="false" aria-label="Command"></form>
+</section>
+<script type="application/json" id="scifi-data">{"name": {{ site.author.name | jsonify }}, "bio": {{ site.author.bio | jsonify }}, "employer": {{ site.author.employer | jsonify }}, "scholar": {{ site.author.googlescholar | jsonify }}, "github": {{ site.author.github | jsonify }}, "links": [{% for link in site.data.navigation.main %}{% if link.url contains 'http' %}{% assign u = link.url %}{% else %}{% assign u = base_path | append: link.url %}{% endif %}{"title": {{ link.title | jsonify }}, "url": {{ u | jsonify }}}{% unless forloop.last %}, {% endunless %}{% endfor %}]}</script>
+<script defer src="{{ base_path }}/assets/js/scifi.js"></script>

@@ -1,0 +1,114 @@
+/* Sci-fi layer for the homepage (enabled by `scifi: true` in a page's front matter).
+   Everything visual is scoped under html.scifi, so removing that class restores the
+   normal AcademicPages look (including its own light/dark theme).
+   Colours: ink #06080f, Berry-curvature duo #ff4f7b (Ω>0) / #39d0ff (Ω<0). */
+
+html.scifi {
+  color-scheme: dark;
+  --sf-bg: #06080f;
+  --sf-ink: #dfe7f5;
+  --sf-mut: #8f9bb3;
+  --sf-line: rgba(150, 180, 255, .16);
+  --sf-plus: #ff4f7b;
+  --sf-minus: #39d0ff;
+  --sf-chi: var(--sf-plus);
+  --global-base-color: var(--sf-ink);
+  --global-bg-color: var(--sf-bg);
+  --global-footer-bg-color: rgba(6, 8, 15, .8);
+  --global-border-color: var(--sf-line);
+  --global-dark-border-color: var(--sf-line);
+  --global-link-color: #7fdcff;
+  --global-link-color-hover: #ffffff;
+  --global-link-color-visited: #7fdcff;
+  --global-masthead-link-color: var(--sf-ink);
+  --global-masthead-link-color-hover: var(--sf-minus);
+  --global-text-color: var(--sf-ink);
+  --global-text-color-light: var(--sf-mut);
+  --global-thead-color: #0d1220;
+  --global-toc-bg-color: #0d1220;
+  background: var(--sf-bg);
+}
+
+/* hexagonal Brillouin-zone grid behind everything */
+html.scifi body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cpath d='M28 0L56 16V48L28 64L0 48V16Z M28 64V97' fill='none' stroke='%237896dc' stroke-opacity='.09'/%3E%3C/svg%3E");
+  background-size: 56px 97px;
+}
+#scifi-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: none; }
+html.scifi #scifi-field { display: block; }
+html.scifi #main, html.scifi .page__footer { position: relative; z-index: 1; }
+html.scifi .masthead { background: rgba(6, 8, 15, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--sf-line); z-index: 20; }
+html.scifi .greedy-nav, html.scifi .greedy-nav .hidden-links { background: transparent; }
+html.scifi .greedy-nav .hidden-links { background: #0b0f1a; border-color: var(--sf-line); }
+html.scifi #theme-toggle { display: none; }
+
+/* sidebar: HUD brackets around the avatar */
+html.scifi .author__avatar { position: relative; }
+html.scifi .author__avatar::before {
+  content: ""; position: absolute; inset: -8px; border: 1.5px solid var(--sf-minus); opacity: .7; pointer-events: none;
+  clip-path: polygon(0 0,22% 0,22% 2px,2px 2px,2px 22%,0 22%,0 0,100% 0,100% 22%,calc(100% - 2px) 22%,calc(100% - 2px) 2px,78% 2px,78% 0,100% 0,100% 100%,78% 100%,78% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 78%,100% 78%,100% 100%,0 100%,0 78%,2px 78%,2px calc(100% - 2px),22% calc(100% - 2px),22% 100%,0 100%);
+}
+html.scifi .author__name { font-family: "Chakra Petch", sans-serif; letter-spacing: .02em; }
+html.scifi .author__urls { background: #0b0f1a; border-color: var(--sf-line); }
+html.scifi .btn--inverse { color: var(--sf-ink); border-color: var(--sf-line); background: transparent; }
+
+/* content: glass panel with corner marks */
+html.scifi .page__inner-wrap {
+  position: relative; background: rgba(8, 11, 21, .74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--sf-line); border-radius: 10px; padding: clamp(18px, 3vw, 36px);
+}
+html.scifi .page__inner-wrap::before, html.scifi .page__inner-wrap::after { content: ""; position: absolute; width: 26px; height: 26px; pointer-events: none; }
+html.scifi .page__inner-wrap::before { left: -1px; top: -1px; border-left: 2px solid var(--sf-minus); border-top: 2px solid var(--sf-minus); border-top-left-radius: 10px; }
+html.scifi .page__inner-wrap::after { right: -1px; bottom: -1px; border-right: 2px solid var(--sf-plus); border-bottom: 2px solid var(--sf-plus); border-bottom-right-radius: 10px; }
+html.scifi .page__content h2, html.scifi .page__content h3 { font-family: "Chakra Petch", sans-serif; letter-spacing: .01em; border-color: var(--sf-line); }
+html.scifi .page__content strong { color: #fff; }
+
+/* the name: typed out, then a blinking cursor */
+html.scifi .page__title { font: 700 clamp(34px, 5.5vw, 52px)/1.08 "Chakra Petch", sans-serif; letter-spacing: .01em; position: relative; display: inline-block; min-height: 1.08em; cursor: default; margin-top: 0; }
+html.scifi:not(.scifi-ready) .page__title { opacity: 0; animation: scifi-fallback 0s 2s forwards; }
+@keyframes scifi-fallback { to { opacity: 1; } }
+html.scifi .scifi-cur { color: var(--sf-minus); font-weight: 500; margin-left: .04em; text-shadow: 0 0 12px rgba(57, 208, 255, .7); animation: scifi-blink 1.06s steps(1) infinite; }
+@keyframes scifi-blink { 50% { opacity: 0; } }
+html.scifi .page__title::before, html.scifi .page__title::after { content: attr(data-text); position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+html.scifi .page__title::before { color: var(--sf-plus); }
+html.scifi .page__title::after { color: var(--sf-minus); }
+html.scifi .page__title.glitch::before { animation: scifi-gl1 .7s steps(2) 1; }
+html.scifi .page__title.glitch::after { animation: scifi-gl2 .7s steps(2) 1; }
+@keyframes scifi-gl1 { 0%,100% { opacity: 0; } 10% { opacity: .9; transform: translate(-4px,1px); clip-path: inset(10% 0 60% 0); } 40% { opacity: .9; transform: translate(3px,-1px); clip-path: inset(55% 0 20% 0); } 70% { opacity: .9; transform: translate(-2px,0); clip-path: inset(30% 0 45% 0); } }
+@keyframes scifi-gl2 { 0%,100% { opacity: 0; } 15% { opacity: .9; transform: translate(4px,-1px); clip-path: inset(65% 0 5% 0); } 45% { opacity: .9; transform: translate(-3px,1px); clip-path: inset(5% 0 70% 0); } 75% { opacity: .9; transform: translate(2px,0); clip-path: inset(40% 0 35% 0); } }
+
+/* cursor read-out and legend */
+#scifi-hud, #scifi-legend { display: none; }
+html.scifi #scifi-hud { display: block; position: fixed; z-index: 30; pointer-events: none; font: 12.5px/1.5 "JetBrains Mono", monospace; color: var(--sf-ink); background: rgba(6, 8, 15, .8); border: 1px solid var(--sf-line); border-left: 2px solid var(--sf-chi); padding: 6px 9px; border-radius: 4px; opacity: 0; transition: opacity .2s; white-space: pre; }
+html.scifi #scifi-legend { display: block; position: fixed; left: max(2vw, 12px); bottom: 14px; z-index: 25; font: 12.5px/1.5 "JetBrains Mono", monospace; color: var(--sf-mut); background: rgba(6, 8, 15, .78); border: 1px solid var(--sf-line); border-radius: 6px; padding: 7px 11px; max-width: calc(100vw - 190px); }
+#scifi-legend b { color: var(--sf-chi); font-weight: 500; }
+#scifi-legend kbd { font: inherit; color: var(--sf-ink); background: none; border: 1px solid var(--sf-line); border-radius: 3px; padding: 0 4px; box-shadow: none; }
+
+/* floating controls (outside the greedy nav on purpose) */
+#scifi-ctl { position: fixed; right: max(2vw, 12px); bottom: 14px; z-index: 26; display: flex; gap: 8px; }
+.scifi-btn { font: 500 13.5px "JetBrains Mono", Monaco, monospace; color: #222831; background: rgba(255, 255, 255, .9); border: 1px solid #d5dbe3; border-radius: 6px; min-height: 38px; padding: 0 12px; cursor: pointer; }
+.scifi-btn:hover { border-color: #8a96a8; }
+.scifi-btn:focus-visible { outline: 2px solid #39d0ff; outline-offset: 2px; }
+.scifi-btn .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b8c0cc; margin-right: 7px; }
+html.scifi .scifi-btn { color: var(--sf-ink); background: rgba(6, 8, 15, .78); border-color: var(--sf-line); }
+html.scifi .scifi-btn:hover { border-color: var(--sf-minus); color: #fff; }
+html.scifi .scifi-btn .dot { background: var(--sf-minus); box-shadow: 0 0 8px var(--sf-minus); }
+html[data-theme="dark"]:not(.scifi) .scifi-btn { color: #eaeaea; background: rgba(30, 30, 30, .9); border-color: #555; }
+
+/* terminal: self-contained colours, works in both modes */
+#scifi-term { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 105%); width: min(860px, 100vw); height: min(56vh, 460px); z-index: 40; background: #05070d; color: #dfe7f5; border: 1px solid rgba(150, 180, 255, .2); border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); display: flex; flex-direction: column; font: 14px/1.6 "JetBrains Mono", Monaco, monospace; transition: transform .28s cubic-bezier(.2, .8, .2, 1); visibility: hidden; }
+#scifi-term.open { transform: translate(-50%, 0); visibility: visible; }
+#scifi-term header { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; border-bottom: 1px solid rgba(150, 180, 255, .16); color: #8f9bb3; font-size: 13px; }
+#scifi-term header .scifi-btn { min-height: 30px; padding: 0 10px; font-size: 12.5px; color: #dfe7f5; background: transparent; border-color: rgba(150, 180, 255, .2); }
+#scifi-tout { flex: 1; overflow: auto; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#scifi-tout .e { color: #dfe7f5; } #scifi-tout .d { color: #8f9bb3; } #scifi-tout .w { color: #ff4f7b; }
+#scifi-tout a { color: #7fdcff; }
+#scifi-tform { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid rgba(150, 180, 255, .16); margin: 0; }
+#scifi-tform label { color: #39d0ff; margin: 0; }
+#scifi-tin { flex: 1; background: transparent; border: 0; outline: 0; box-shadow: none; color: #dfe7f5; font: 16px "JetBrains Mono", Monaco, monospace; padding: 0; margin: 0; }
+
+@media (max-width: 900px) { #scifi-legend .hint { display: none; } }
+@media (max-width: 600px) { html.scifi #scifi-legend { display: none; } #scifi-ctl { gap: 6px; } .scifi-btn { min-height: 34px; padding: 0 10px; font-size: 12.5px; } }
+@media (hover: none) { html.scifi #scifi-hud { display: none; } }
+@media (prefers-reduced-motion: reduce) { html.scifi .scifi-cur { animation: none; } #scifi-term { transition: none; } }
