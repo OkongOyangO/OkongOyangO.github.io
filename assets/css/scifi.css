@@ -1,4 +1,4 @@
-/* Sci-fi layer for the homepage (enabled by `scifi: true` in a page's front matter).
+/* Sci-fi layer for the whole site (a page opts out with `scifi: false` in its front matter).
    Everything visual is scoped under html.scifi, so removing that class restores the
    normal AcademicPages look (including its own light/dark theme).
    Colours: ink #06080f, Berry-curvature duo #ff4f7b (Ω>0) / #39d0ff (Ω<0). */
@@ -54,14 +54,16 @@ html.scifi .author__urls { background: #0b0f1a; border-color: var(--sf-line); }
 html.scifi .btn--inverse { color: var(--sf-ink); border-color: var(--sf-line); background: transparent; }
 
 /* content: glass panel with corner marks */
-html.scifi .page__inner-wrap {
+html.scifi .page__inner-wrap, html.scifi .archive {
   position: relative; background: rgba(8, 11, 21, .74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--sf-line); border-radius: 10px; padding: clamp(18px, 3vw, 36px);
 }
-html.scifi .page__inner-wrap::before, html.scifi .page__inner-wrap::after { content: ""; position: absolute; width: 26px; height: 26px; pointer-events: none; }
-html.scifi .page__inner-wrap::before { left: -1px; top: -1px; border-left: 2px solid var(--sf-minus); border-top: 2px solid var(--sf-minus); border-top-left-radius: 10px; }
-html.scifi .page__inner-wrap::after { right: -1px; bottom: -1px; border-right: 2px solid var(--sf-plus); border-bottom: 2px solid var(--sf-plus); border-bottom-right-radius: 10px; }
-html.scifi .page__content h2, html.scifi .page__content h3 { font-family: "Chakra Petch", sans-serif; letter-spacing: .01em; border-color: var(--sf-line); }
+html.scifi .page__inner-wrap::before, html.scifi .page__inner-wrap::after,
+html.scifi .archive::before, html.scifi .archive::after { content: ""; position: absolute; width: 26px; height: 26px; pointer-events: none; }
+html.scifi .page__inner-wrap::before, html.scifi .archive::before { left: -1px; top: -1px; border-left: 2px solid var(--sf-minus); border-top: 2px solid var(--sf-minus); border-top-left-radius: 10px; }
+html.scifi .page__inner-wrap::after, html.scifi .archive::after { right: -1px; bottom: -1px; border-right: 2px solid var(--sf-plus); border-bottom: 2px solid var(--sf-plus); border-bottom-right-radius: 10px; }
+html.scifi .archive .page__title { margin-bottom: .4em; }
+html.scifi .page__content h2, html.scifi .page__content h3, html.scifi .archive h2, html.scifi .archive h3 { font-family: "Chakra Petch", sans-serif; letter-spacing: .01em; border-color: var(--sf-line); }
 html.scifi .page__content strong { color: #fff; }
 
 /* the name: typed out, then a blinking cursor */
@@ -112,3 +114,32 @@ html[data-theme="dark"]:not(.scifi) .scifi-btn { color: #eaeaea; background: rgb
 @media (max-width: 600px) { html.scifi #scifi-legend { display: none; } #scifi-ctl { gap: 6px; } .scifi-btn { min-height: 34px; padding: 0 10px; font-size: 12.5px; } }
 @media (hover: none) { html.scifi #scifi-hud { display: none; } }
 @media (prefers-reduced-motion: reduce) { html.scifi .scifi-cur { animation: none; } #scifi-term { transition: none; } }
+
+/* ---------- page transitions ----------
+   Cross-document view transitions (the head script adds @view-transition while the layer
+   is on). The masthead and controls keep their own names so they stay put; the rest of the
+   old page dims and blurs away, the new one is revealed top-down like a scan. */
+html.scifi .masthead { view-transition-name: sf-mast; }
+html.scifi #scifi-ctl { view-transition-name: sf-ctl; }
+::view-transition-old(root) { animation: sf-vt-out .24s ease-in both; }
+::view-transition-new(root) { animation: sf-vt-in .46s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes sf-vt-out { to { opacity: 0; filter: blur(4px) brightness(1.5); transform: scale(.985); } }
+@keyframes sf-vt-in { from { opacity: .2; filter: blur(5px); clip-path: inset(0 0 100% 0); } to { opacity: 1; filter: none; clip-path: inset(0 0 0 0); } }
+
+/* fallback for browsers without cross-document view transitions (a keyframe animation,
+   because the theme's own `intro` animation with fill: both would override a transition) */
+html.scifi.scifi-leave #main, html.scifi.scifi-leave .page__footer { animation: sf-leave .22s ease-in both; }
+@keyframes sf-leave { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translateY(-10px) scale(.99); filter: blur(3px); } }
+
+/* scan line that sweeps down once when a page arrives */
+.scifi-scan { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 35; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--sf-minus) 20%, #fff 50%, var(--sf-plus) 80%, transparent);
+  box-shadow: 0 0 14px 2px rgba(57, 208, 255, .55), 0 -40px 60px rgba(57, 208, 255, .06);
+  animation: sf-scan .7s cubic-bezier(.3, .6, .3, 1) both; }
+@keyframes sf-scan { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 85% { opacity: .9; } 100% { transform: translateY(100vh); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .scifi-scan { display: none; }
+  html.scifi.scifi-leave #main, html.scifi.scifi-leave .page__footer { animation: none; }
+}

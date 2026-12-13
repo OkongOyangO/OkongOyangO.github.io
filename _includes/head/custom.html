@@ -14,13 +14,14 @@
 <link rel="icon" href="/images/favicon.ico"/>
 <meta name="theme-color" content="#ffffff"/>
 
-{% if page.scifi %}
-<!-- Sci-fi layer: set the class before first paint so there is no flash of the plain page -->
-<script>(function(){try{if(localStorage.getItem('yj-scifi')==='off')return}catch(e){}document.documentElement.classList.add('scifi')})();</script>
+{% unless page.scifi == false %}
+<!-- Sci-fi layer (site-wide; a page opts out with `scifi: false`). Set the class before first
+     paint so there is no flash of the plain page, and opt in to cross-page view transitions. -->
+<script>(function(){try{if(localStorage.getItem('yj-scifi')==='off')return}catch(e){}var d=document.documentElement;d.classList.add('scifi');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var s=document.createElement('style');s.id='scifi-vt';s.textContent='@view-transition{navigation:auto}';document.head.appendChild(s)}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="{{ base_path }}/assets/css/scifi.css">
-{% endif %}
+{% endunless %}
 
 <!-- end custom head snippets -->

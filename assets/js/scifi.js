@@ -1,5 +1,6 @@
-/* Sci-fi layer for the homepage: Berry-curvature particle field with the cursor as a
-   Weyl point, the name typed out with a blinking cursor, and a `~` terminal.
+/* Sci-fi layer for the whole site: Berry-curvature particle field with the cursor as a
+   Weyl point, page titles typed out with a blinking cursor (the name on the homepage),
+   cross-page transitions, and a `~` terminal.
    Markup comes from _includes/scifi.html; styles from assets/css/scifi.css. */
 (function () {
   const $ = s => document.querySelector(s);
@@ -14,6 +15,7 @@
   const cv = $('#scifi-field'), ctx = cv.getContext('2d');
   let W = 0, H = 0, S = 1, N = 0, px, py, age, life;
   let chi = 1, t = 0, running = false, raf = 0;
+  try { if (sessionStorage.getItem('yj-chi') === '-1') chi = -1; } catch (e) {}
   const mouse = { x: 0, y: 0, on: false };
   const ripples = [];
   const COL = ['rgba(255,79,123,.55)', 'rgba(57,208,255,.55)', 'rgba(200,214,240,.28)'];
@@ -84,11 +86,16 @@
     chi = -chi;
     const [mx, my] = pole();
     ripples.push({ x: x ?? mx, y: y ?? my, t: performance.now(), c: chi > 0 ? '255,79,123' : '57,208,255' });
-    $('#scifi-chi').textContent = chi > 0 ? '+1' : '−1';
-    root.style.setProperty('--sf-chi', chi > 0 ? 'var(--sf-plus)' : 'var(--sf-minus)');
+    showChi();
+    try { sessionStorage.setItem('yj-chi', String(chi)); } catch (e) {}
     if (RM && scifi) still();
     return chi;
   }
+  function showChi() {
+    $('#scifi-chi').textContent = chi > 0 ? '+1' : '−1';
+    root.style.setProperty('--sf-chi', chi > 0 ? 'var(--sf-plus)' : 'var(--sf-minus)');
+  }
+  showChi();
 
   /* ---------- cursor read-out ---------- */
   const hud = $('#scifi-hud');
@@ -112,15 +119,18 @@
     flip(e.clientX, e.clientY);
   });
 
-  /* ---------- name typed out, then a blinking cursor ---------- */
+  /* ---------- title typed out, then a blinking cursor ---------- */
   const NAME = cfg.name || 'Yiyang Jiang';
   const h1 = $('.page__title');
   const original = h1 ? h1.innerHTML : '';
+  /* the homepage shows the name; every other page types its own title */
+  const TITLE = cfg.home ? NAME : (h1 ? h1.textContent.trim().replace(/\s+/g, ' ') : '');
+  const GAP = Math.min(110, 1100 / Math.max(TITLE.length, 1));
   let typed = null, booted = false, bootTimer = 0;
   function glitch() { if (!h1 || !scifi || RM || !booted) return; h1.classList.remove('glitch'); void h1.offsetWidth; h1.classList.add('glitch'); }
   function mountName() {
     if (!h1 || typed) return;
-    h1.setAttribute('data-text', NAME); h1.setAttribute('aria-label', NAME);
+    h1.setAttribute('data-text', TITLE); h1.setAttribute('aria-label', TITLE);
     h1.innerHTML = '<span class="scifi-typed" aria-hidden="true"></span><span class="scifi-cur" aria-hidden="true">_</span>';
     typed = h1.firstChild;
   }
@@ -129,12 +139,12 @@
     clearTimeout(bootTimer); typed = null; booted = false;
     h1.innerHTML = original; h1.removeAttribute('aria-label'); h1.removeAttribute('data-text'); h1.classList.remove('glitch');
   }
-  function reveal() { clearTimeout(bootTimer); if (typed) typed.textContent = NAME; booted = true; }
+  function reveal() { clearTimeout(bootTimer); if (typed) typed.textContent = TITLE; booted = true; }
   function typeName(i = 0) {
     if (booted || !typed) return;
-    typed.textContent = NAME.slice(0, i);
-    if (i >= NAME.length) { booted = true; bootTimer = setTimeout(glitch, 450); return; }
-    bootTimer = setTimeout(() => typeName(i + 1), i === 0 ? 450 : 65 + Math.random() * 85 + (NAME[i] === ' ' ? 140 : 0));
+    typed.textContent = TITLE.slice(0, i);
+    if (i >= TITLE.length) { booted = true; bootTimer = setTimeout(glitch, 450); return; }
+    bootTimer = setTimeout(() => typeName(i + 1), i === 0 ? 380 : GAP * (.6 + Math.random() * .8) + (TITLE[i] === ' ' ? GAP : 0));
   }
   if (h1) {
     h1.addEventListener('mouseenter', glitch);
@@ -215,6 +225,35 @@
     else if (scifi && !booted && e.key === 'Enter') reveal();
   });
 
+  /* ---------- page transitions ----------
+     Browsers with cross-document view transitions (Chrome/Edge, Safari 18.2+) use the
+     @view-transition rule the head script adds; the CSS animates old/new snapshots.
+     Others get a short fade-out before leaving. Both get a scan line on arrival. */
+  const VT = 'PageRevealEvent' in window;
+  function setVT(on) {
+    let st = document.getElementById('scifi-vt');
+    if (on && !RM && !st) { st = document.createElement('style'); st.id = 'scifi-vt'; st.textContent = '@view-transition{navigation:auto}'; document.head.appendChild(st); }
+    if (!on && st) st.remove();
+  }
+  function scan() {
+    if (!scifi || RM) return;
+    const l = document.createElement('div'); l.className = 'scifi-scan'; l.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(l); l.addEventListener('animationend', () => l.remove());
+  }
+  if (!VT) {
+    document.addEventListener('click', e => {
+      if (!scifi || RM || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.hasAttribute('download') || a.origin !== location.origin) return;
+      if (a.pathname === location.pathname && a.hash) return;
+      if (/\.(pdf|zip|bib|png|jpe?g|gif|svg|txt|tex)$/i.test(a.pathname)) return;
+      e.preventDefault();
+      root.classList.add('scifi-leave');
+      setTimeout(() => { location.href = a.href; }, 220);
+    });
+  }
+  addEventListener('pageshow', e => { root.classList.remove('scifi-leave'); if (e.persisted) scan(); });
+
   /* ---------- mode switch ---------- */
   const modeBtn = $('#scifi-mode');
   function setMode(on, save = true) {
@@ -222,6 +261,7 @@
     root.classList.toggle('scifi', on);
     modeBtn.setAttribute('aria-pressed', String(on));
     if (save) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} }
+    setVT(on);
     if (on) {
       resize(); mountName();
       if (RM) { still(); reveal(); } else { start(); typeName(); }
@@ -233,4 +273,5 @@
 
   setMode(scifi, false);
   root.classList.add('scifi-ready');
+  scan();
 })();
